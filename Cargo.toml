@@ -1,0 +1,16 @@
+[package]
+name = "indivisible_stochastic_processes"
+version = "0.1.0"
+edition = "2021"
+description = "Indivisible (unistochastic) stochastic processes: discrete/continuous time and state, fitting and sampling"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/galenseilis/indivisible_stochastic_processes"
+
+[lib]
+name = "indivisible"
+path = "src/lib.rs"
+
+[[bin]]
+name = "indivisible"
+path = "src/main.rs"
