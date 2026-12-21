@@ -43,16 +43,22 @@
 //! assert_eq!(path.len(), 4);
 //! ```
 //!
+//! ## Save / load
+//!
+//! All model types support JSON serialization via `save_json` / `load_json`.
+//!
 //! ## CLI
 //!
 //! The `indivisible` binary provides demo/fit commands for all four process variants and
 //! a toy indivisible language model. Run `indivisible help` for details.
 
 pub mod complex;
+pub mod io;
 pub mod language;
 pub mod process;
 pub mod rng;
 
+pub use io::ModelIoError;
 pub use language::{IndivisibleLanguageModel, Vocab};
 pub use process::{
     ContinuousTimeContinuousObservation, ContinuousTimeContinuousStateProcess,

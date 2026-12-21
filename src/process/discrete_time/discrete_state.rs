@@ -1,9 +1,11 @@
 use crate::complex::{CMatrix, Complex};
+use crate::io::{load_json, save_json, ModelIoError};
 use crate::rng::Rng;
+use serde::{Deserialize, Serialize};
 
 /// Observation for a DISCRETE-TIME, DISCRETE-STATE indivisible process.
 /// `steps` is the integer number of time steps since the last division event.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct DiscreteTimeTransitionObservation {
     pub from_state: usize,
     pub steps: usize,
@@ -17,7 +19,7 @@ pub struct DiscreteTimeTransitionObservation {
 ///   `Gamma(k)_{ij} = |<i| exp(-i H k dt_step) |j>|^2`.
 /// It is conditioned at division events but need not satisfy Chapman-Kolmogorov
 /// across arbitrary step compositions (indivisible/non-Markovian).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DiscreteTimeDiscreteStateProcess {
     pub n_states: usize,
     pub dt_step: f64,
@@ -196,5 +198,14 @@ impl DiscreteTimeDiscreteStateProcess {
             }
         }
         last_ll
+    }
+    /// Save this model as pretty JSON.
+    pub fn save_json(&self, path: impl AsRef<std::path::Path>) -> Result<(), ModelIoError> {
+        save_json(self, path)
+    }
+
+    /// Load a model from JSON.
+    pub fn load_json(path: impl AsRef<std::path::Path>) -> Result<Self, ModelIoError> {
+        load_json(path)
     }
 }

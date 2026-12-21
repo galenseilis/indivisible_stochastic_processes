@@ -1,6 +1,4 @@
-use indivisible::{
-    DiscreteTimeDiscreteStateProcess, DiscreteTimeTransitionObservation, Rng,
-};
+use indivisible::{DiscreteTimeDiscreteStateProcess, DiscreteTimeTransitionObservation, Rng};
 
 fn main() {
     // Discrete time (integer steps), discrete observed states.
@@ -9,11 +7,31 @@ fn main() {
 
     // Synthetic observations: (from_state, steps_since_division, to_state)
     let data = vec![
-        DiscreteTimeTransitionObservation { from_state: 0, steps: 1, to_state: 1 },
-        DiscreteTimeTransitionObservation { from_state: 1, steps: 1, to_state: 2 },
-        DiscreteTimeTransitionObservation { from_state: 2, steps: 2, to_state: 0 },
-        DiscreteTimeTransitionObservation { from_state: 0, steps: 3, to_state: 2 },
-        DiscreteTimeTransitionObservation { from_state: 2, steps: 1, to_state: 1 },
+        DiscreteTimeTransitionObservation {
+            from_state: 0,
+            steps: 1,
+            to_state: 1,
+        },
+        DiscreteTimeTransitionObservation {
+            from_state: 1,
+            steps: 1,
+            to_state: 2,
+        },
+        DiscreteTimeTransitionObservation {
+            from_state: 2,
+            steps: 2,
+            to_state: 0,
+        },
+        DiscreteTimeTransitionObservation {
+            from_state: 0,
+            steps: 3,
+            to_state: 2,
+        },
+        DiscreteTimeTransitionObservation {
+            from_state: 2,
+            steps: 1,
+            to_state: 1,
+        },
     ];
 
     let before = model.log_likelihood(&data);

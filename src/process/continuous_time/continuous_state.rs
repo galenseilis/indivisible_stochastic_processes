@@ -1,8 +1,10 @@
 use crate::complex::{CMatrix, Complex};
+use crate::io::{load_json, save_json, ModelIoError};
 use crate::rng::Rng;
+use serde::{Deserialize, Serialize};
 
 /// Observation for a CONTINUOUS-TIME, CONTINUOUS-STATE indivisible process.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ContinuousTimeContinuousObservation {
     pub from_x: f64,
     pub dt: f64,
@@ -15,7 +17,7 @@ pub struct ContinuousTimeContinuousObservation {
 /// `Gamma(dt)=|exp(-i H dt)|^2`, and emits a continuous value from a Gaussian
 /// anchor per mode:
 ///   p(x | j, dt) = sum_i Gamma(dt)_{ij} N(x; mu_i, sigma_i^2).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ContinuousTimeContinuousStateProcess {
     pub n_modes: usize,
     pub h_real: Vec<f64>,
@@ -239,5 +241,14 @@ impl ContinuousTimeContinuousStateProcess {
             }
         }
         v
+    }
+    /// Save this model as pretty JSON.
+    pub fn save_json(&self, path: impl AsRef<std::path::Path>) -> Result<(), ModelIoError> {
+        save_json(self, path)
+    }
+
+    /// Load a model from JSON.
+    pub fn load_json(path: impl AsRef<std::path::Path>) -> Result<Self, ModelIoError> {
+        load_json(path)
     }
 }

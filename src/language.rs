@@ -1,9 +1,11 @@
 use crate::complex::{CMatrix, Complex};
+use crate::io::{load_json, save_json, ModelIoError};
 use crate::rng::Rng;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// Simple whitespace tokenizer / vocabulary.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Vocab {
     pub word_to_id: HashMap<String, usize>,
     pub id_to_word: Vec<String>,
@@ -73,7 +75,7 @@ fn softmax(logits: &[f64]) -> Vec<f64> {
 /// division anchor via `Gamma(k*dt) = |exp(-i H k dt)|^2`. Each token is
 /// emitted from the current latent state. Division tokens (punctuation/conjunctions)
 /// trigger a new anchor conditioned at the start of the next clause.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct IndivisibleLanguageModel {
     pub n_states: usize,
     pub vocab_size: usize,
@@ -344,5 +346,14 @@ impl IndivisibleLanguageModel {
             }
         }
         diff
+    }
+    /// Save this model as pretty JSON.
+    pub fn save_json(&self, path: impl AsRef<std::path::Path>) -> Result<(), ModelIoError> {
+        save_json(self, path)
+    }
+
+    /// Load a model from JSON.
+    pub fn load_json(path: impl AsRef<std::path::Path>) -> Result<Self, ModelIoError> {
+        load_json(path)
     }
 }

@@ -1,6 +1,4 @@
-use indivisible::{
-    ContinuousTimeContinuousObservation, ContinuousTimeContinuousStateProcess, Rng,
-};
+use indivisible::{ContinuousTimeContinuousObservation, ContinuousTimeContinuousStateProcess, Rng};
 
 fn main() {
     // Continuous time (real dt), continuous observed values.
@@ -9,11 +7,31 @@ fn main() {
 
     // Synthetic observations: (from_x, dt, to_x)
     let data = vec![
-        ContinuousTimeContinuousObservation { from_x: -0.8, dt: 0.3, to_x: -0.2 },
-        ContinuousTimeContinuousObservation { from_x: -0.2, dt: 0.3, to_x: 0.4 },
-        ContinuousTimeContinuousObservation { from_x: 0.4, dt: 0.7, to_x: -0.6 },
-        ContinuousTimeContinuousObservation { from_x: -0.6, dt: 1.1, to_x: 0.9 },
-        ContinuousTimeContinuousObservation { from_x: 0.9, dt: 0.4, to_x: 0.1 },
+        ContinuousTimeContinuousObservation {
+            from_x: -0.8,
+            dt: 0.3,
+            to_x: -0.2,
+        },
+        ContinuousTimeContinuousObservation {
+            from_x: -0.2,
+            dt: 0.3,
+            to_x: 0.4,
+        },
+        ContinuousTimeContinuousObservation {
+            from_x: 0.4,
+            dt: 0.7,
+            to_x: -0.6,
+        },
+        ContinuousTimeContinuousObservation {
+            from_x: -0.6,
+            dt: 1.1,
+            to_x: 0.9,
+        },
+        ContinuousTimeContinuousObservation {
+            from_x: 0.9,
+            dt: 0.4,
+            to_x: 0.1,
+        },
     ];
 
     let before = model.log_likelihood(&data);

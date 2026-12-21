@@ -1,6 +1,4 @@
-use indivisible::{
-    DiscreteTimeContinuousObservation, DiscreteTimeContinuousStateProcess, Rng,
-};
+use indivisible::{DiscreteTimeContinuousObservation, DiscreteTimeContinuousStateProcess, Rng};
 
 fn main() {
     // Discrete time (integer steps), continuous observed values.
@@ -9,11 +7,31 @@ fn main() {
 
     // Synthetic observations: (from_x, steps_since_division, to_x)
     let data = vec![
-        DiscreteTimeContinuousObservation { from_x: -0.8, steps: 1, to_x: -0.2 },
-        DiscreteTimeContinuousObservation { from_x: -0.2, steps: 1, to_x: 0.4 },
-        DiscreteTimeContinuousObservation { from_x: 0.4, steps: 2, to_x: -0.6 },
-        DiscreteTimeContinuousObservation { from_x: -0.6, steps: 3, to_x: 0.9 },
-        DiscreteTimeContinuousObservation { from_x: 0.9, steps: 1, to_x: 0.1 },
+        DiscreteTimeContinuousObservation {
+            from_x: -0.8,
+            steps: 1,
+            to_x: -0.2,
+        },
+        DiscreteTimeContinuousObservation {
+            from_x: -0.2,
+            steps: 1,
+            to_x: 0.4,
+        },
+        DiscreteTimeContinuousObservation {
+            from_x: 0.4,
+            steps: 2,
+            to_x: -0.6,
+        },
+        DiscreteTimeContinuousObservation {
+            from_x: -0.6,
+            steps: 3,
+            to_x: 0.9,
+        },
+        DiscreteTimeContinuousObservation {
+            from_x: 0.9,
+            steps: 1,
+            to_x: 0.1,
+        },
     ];
 
     let before = model.log_likelihood(&data);

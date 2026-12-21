@@ -106,7 +106,23 @@ fn main() {
 }
 ```
 
+## Saving and loading models
+
+All model types implement JSON save/load:
+
+```rust
+use indivisible::{ContinuousTimeDiscreteStateProcess, Rng};
+
+let model = ContinuousTimeDiscreteStateProcess::random(3, 0.8, &mut Rng::new(1));
+model.save_json("model.json").unwrap();
+let loaded = ContinuousTimeDiscreteStateProcess::load_json("model.json").unwrap();
+let _ = loaded;
+```
+
+The same API is available for the other 3 process variants and `IndivisibleLanguageModel`.
+
 ## Notes
 
 - Small, numerically simple implementation (dense matrices, finite-difference gradients, Taylor-series `expm`) for experimentation/clarity.
 - Continuous-state models are latent-mode indivisible Gaussian-mixture processes (simple but extensible).
+- Model serialization uses `serde`/JSON for portability and inspection.
