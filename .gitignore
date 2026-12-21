@@ -1,3 +1,5 @@
 /target
+/site
+/.venv
 .DS_Store
 *.swp

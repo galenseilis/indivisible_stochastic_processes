@@ -1,6 +1,6 @@
 # Indivisible Stochastic Processes
 
-A small, dependency-free Rust library + CLI for working with **indivisible (unistochastic) stochastic processes** in the Barandes style.
+A small Rust library and CLI for fitting, sampling, and diagnosing **indivisible (unistochastic) stochastic processes** in the Barandes style. Narrative documentation is built with [Zensical](https://zensical.org/).
 
 Core kernel (Hermitian generator `H`):
 
@@ -40,6 +40,18 @@ Also included: `IndivisibleLanguageModel` (toy text model with indivisible laten
 
 ```bash
 cargo build --release
+```
+
+## Documentation
+
+The narrative documentation is a [Zensical](https://zensical.org/) site published at
+<https://galenseilis.github.io/indivisible_stochastic_processes/>.
+
+To preview it locally:
+
+```bash
+pip install zensical
+zensical serve
 ```
 
 ## CLI

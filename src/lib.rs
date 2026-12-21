@@ -1,8 +1,9 @@
 #![allow(clippy::needless_range_loop)]
 //! # Indivisible Stochastic Processes
 //!
-//! Small, dependency-free primitives for **indivisible (unistochastic) stochastic
-//! processes** (Barandes-style), with support for fitting to data and sampling.
+//! Small Rust primitives for **indivisible (unistochastic) stochastic processes**
+//! (Barandes-style), with support for fitting, sampling, indivisibility scores,
+//! and JSON persistence via `serde`.
 //!
 //! ## Model
 //!

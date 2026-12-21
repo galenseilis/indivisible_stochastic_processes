@@ -87,6 +87,7 @@ OPTIONS:
   --step <n>        Base integer step for discrete-time demos (default: 1)
   --trajectory <n>  Sampled division events (default: 10)
   --corpus <path>   Text corpus (lm-fit)
+  --max-tokens <n>  Maximum generated tokens (default: 24, LM only)
   --history-out <p> Save training history as JSON (all fit/demo commands)
 
 EXAMPLES:
