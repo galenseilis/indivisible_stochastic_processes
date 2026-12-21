@@ -67,6 +67,19 @@ history.save_json("history.json").unwrap();
 
 Use the history to detect plateaus, divergence, or sudden drops. See [Save and load](serialization.md).
 
+## Parameter traces
+
+Use `fit_with_trace` when you also need the parameter vector at epoch `0` and after every update. It returns `(final_ll, FitTrace)`, where `FitTrace` contains both the likelihood history and a labeled parameter history:
+
+```rust
+let initial = model.get_params();
+let (ll, trace) = model.fit_with_trace(&data, 100, 0.08, 0);
+assert_eq!(Some(ll), trace.final_log_likelihood());
+assert_eq!(trace.parameters.params_at(0).unwrap(), initial.as_slice());
+```
+
+See [Parameter traces](parameter-traces.md) for labels, JSON format, and the CLI `--params-out` flag.
+
 ## Data preparation
 
 Use the observation struct for your variant:

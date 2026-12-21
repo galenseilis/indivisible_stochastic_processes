@@ -1,6 +1,7 @@
 use crate::complex::{CMatrix, Complex};
 use crate::io::{load_json, save_json, ModelIoError};
 use crate::rng::Rng;
+use crate::training::{hermitian_param_labels, FitTrace, ParameterHistory, TrainingHistory};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -129,7 +130,8 @@ impl IndivisibleLanguageModel {
         }
     }
 
-    fn pack_all_params(&self) -> Vec<f64> {
+    /// Full parameter vector: initial logits, Hermitian generator, then emission logits.
+    pub fn get_params(&self) -> Vec<f64> {
         let n = self.n_states;
         let mut out = Vec::with_capacity(n + n * n + n * self.vocab_size);
         out.extend_from_slice(&self.init_logits);
@@ -146,8 +148,11 @@ impl IndivisibleLanguageModel {
         out
     }
 
-    fn unpack_all_params(&mut self, params: &[f64]) {
+    /// Replace all parameters from the packed vector produced by [`Self::get_params`].
+    pub fn set_params(&mut self, params: &[f64]) {
         let n = self.n_states;
+        let expected = n + n * n + n * self.vocab_size;
+        assert_eq!(params.len(), expected);
         let mut offset = 0;
         self.init_logits
             .copy_from_slice(&params[offset..offset + n]);
@@ -155,6 +160,26 @@ impl IndivisibleLanguageModel {
         self.set_h_params(&params[offset..offset + n * n]);
         offset += n * n;
         self.emit_logits.copy_from_slice(&params[offset..]);
+    }
+
+    fn param_labels(&self, vocab: &Vocab) -> Vec<String> {
+        let n = self.n_states;
+        let mut labels = Vec::with_capacity(n + n * n + n * self.vocab_size);
+        for i in 0..n {
+            labels.push(format!("init_logit_{i}"));
+        }
+        labels.extend(hermitian_param_labels(n));
+        for state in 0..n {
+            for token in 0..self.vocab_size {
+                let word = vocab
+                    .id_to_word
+                    .get(token)
+                    .map(String::as_str)
+                    .unwrap_or("?");
+                labels.push(format!("emit_logit_{state}_{word}"));
+            }
+        }
+        labels
     }
 
     fn emission_probs(&self) -> Vec<Vec<f64>> {
@@ -251,24 +276,64 @@ impl IndivisibleLanguageModel {
         epochs: usize,
         lr: f64,
         verbose_every: usize,
-    ) -> (f64, crate::training::TrainingHistory) {
+    ) -> (f64, TrainingHistory) {
+        self.fit_core(corpus, vocab, epochs, lr, verbose_every, None)
+    }
+
+    /// Fit parameters and return `(final_log_likelihood, trace)`.
+    ///
+    /// Epoch `0` in `trace.parameters` holds the parameters before any update.
+    /// Epoch `k + 1` holds the parameters after epoch `k` completes. Emission
+    /// labels include the token word from `vocab`.
+    pub fn fit_with_trace(
+        &mut self,
+        corpus: &[Vec<usize>],
+        vocab: &Vocab,
+        epochs: usize,
+        lr: f64,
+        verbose_every: usize,
+    ) -> (f64, FitTrace) {
+        let mut parameters = ParameterHistory::new(self.param_labels(vocab));
+        let (ll, history) = self.fit_core(
+            corpus,
+            vocab,
+            epochs,
+            lr,
+            verbose_every,
+            Some(&mut parameters),
+        );
+        (ll, FitTrace::new(history, parameters))
+    }
+
+    fn fit_core(
+        &mut self,
+        corpus: &[Vec<usize>],
+        vocab: &Vocab,
+        epochs: usize,
+        lr: f64,
+        verbose_every: usize,
+        mut parameters: Option<&mut ParameterHistory>,
+    ) -> (f64, TrainingHistory) {
         let eps = 1e-5;
-        let mut params = self.pack_all_params();
+        let mut params = self.get_params();
         let mut velocity = vec![0.0; params.len()];
         let momentum = 0.85;
-        let mut history = crate::training::TrainingHistory::new();
+        let mut history = TrainingHistory::new();
         let mut last_ll = self.corpus_log_likelihood(corpus, vocab);
         history.push(0, last_ll);
+        if let Some(trace) = parameters.as_mut() {
+            trace.push(0, params.clone());
+        }
 
         for epoch in 0..epochs {
             let mut grad = vec![0.0; params.len()];
             for i in 0..params.len() {
                 let orig = params[i];
                 params[i] = orig + eps;
-                self.unpack_all_params(&params);
+                self.set_params(&params);
                 let ll_plus = self.corpus_log_likelihood(corpus, vocab);
                 params[i] = orig - eps;
-                self.unpack_all_params(&params);
+                self.set_params(&params);
                 let ll_minus = self.corpus_log_likelihood(corpus, vocab);
                 params[i] = orig;
                 grad[i] = (ll_plus - ll_minus) / (2.0 * eps);
@@ -277,9 +342,12 @@ impl IndivisibleLanguageModel {
                 velocity[i] = momentum * velocity[i] + lr * grad[i];
                 params[i] += velocity[i];
             }
-            self.unpack_all_params(&params);
+            self.set_params(&params);
             last_ll = self.corpus_log_likelihood(corpus, vocab);
             history.push(epoch + 1, last_ll);
+            if let Some(trace) = parameters.as_mut() {
+                trace.push(epoch + 1, params.clone());
+            }
 
             if verbose_every > 0 && (epoch % verbose_every == 0 || epoch + 1 == epochs) {
                 println!(

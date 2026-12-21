@@ -69,14 +69,32 @@ History JSON:
 }
 ```
 
+## Parameter traces
+
+`fit_with_trace` returns a `FitTrace` that bundles the likelihood history with a labeled parameter history:
+
+```rust
+trace.save_json("fit-trace.json").unwrap();
+let loaded = indivisible::FitTrace::load_json("fit-trace.json").unwrap();
+```
+
+The parameter history can also be saved on its own:
+
+```rust
+trace.parameters.save_json("params.json").unwrap();
+let loaded = indivisible::ParameterHistory::load_json("params.json").unwrap();
+```
+
+See [Parameter traces](parameter-traces.md) for the JSON shape and label ordering.
+
 ## CLI history export
 
-All demo and fit commands accept `--history-out`:
+All demo and fit commands accept `--history-out` and `--params-out`:
 
 ```bash
-cargo run --release -- dt-ds-demo --history-out dt-ds-history.json
+cargo run --release -- dt-ds-demo --history-out dt-ds-history.json --params-out dt-ds-params.json
 cargo run --release -- ct-ds-fit transitions.csv --history-out ct-ds-history.json
-cargo run --release -- lm-fit --corpus sentences.txt --history-out lm-history.json
+cargo run --release -- lm-fit --corpus sentences.txt --params-out lm-params.json
 ```
 
 The CLI does not currently save fitted models automatically. Use the library API when you need model artifacts.

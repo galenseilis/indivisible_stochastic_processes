@@ -61,6 +61,7 @@ The parser:
 | `--corpus <path>` | required | `lm-fit` | Text corpus, one sentence per line |
 | `--max-tokens <n>` | `24` | LM | Maximum generated tokens per sample |
 | `--history-out <path>` | none | all fit/demo commands | Save `TrainingHistory` as JSON |
+| `--params-out <path>` | none | all fit/demo commands | Save labeled `ParameterHistory` as JSON |
 
 Flags may appear before or after a positional CSV path. Parse failures fall back to defaults, so check the printed configuration when experimenting.
 
@@ -104,13 +105,13 @@ cargo run --release -- lm-fit --corpus sentences.txt --states 4 --epochs 100
 
 `lm-fit` ignores empty lines and lines beginning with `#`. Generation stops at `.` or after `--max-tokens`.
 
-## Training history
+## Training history and parameter traces
 
 ```bash
-cargo run --release -- ct-ds-demo --history-out history.json
+cargo run --release -- ct-ds-demo --history-out history.json --params-out params.json
 ```
 
-Output format:
+`--history-out` writes:
 
 ```json
 {
@@ -121,7 +122,19 @@ Output format:
 }
 ```
 
-See [Save and load](../guides/serialization.md).
+`--params-out` writes:
+
+```json
+{
+  "labels": ["h_re_0_0", "h_re_1_1", "h_re_0_1", "h_im_0_1"],
+  "records": [
+    { "epoch": 0, "params": [0.12, -0.08, 0.35, -0.11] },
+    { "epoch": 1, "params": [0.13, -0.07, 0.39, -0.14] }
+  ]
+}
+```
+
+Both files include epoch `0`, which holds the parameters before the first update. See [Parameter traces](../guides/parameter-traces.md) and [Save and load](../guides/serialization.md).
 
 ## Legacy aliases
 

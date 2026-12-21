@@ -1,6 +1,7 @@
 use crate::complex::{CMatrix, Complex};
 use crate::io::{load_json, save_json, ModelIoError};
 use crate::rng::Rng;
+use crate::training::{hermitian_param_labels, FitTrace, ParameterHistory, TrainingHistory};
 use serde::{Deserialize, Serialize};
 
 /// Observation for a CONTINUOUS-TIME, CONTINUOUS-STATE indivisible process.
@@ -83,15 +84,19 @@ impl ContinuousTimeContinuousStateProcess {
         }
         params
     }
-    fn pack_params(&self) -> Vec<f64> {
+    /// Full parameter vector: Hermitian generator, means, then log standard deviations.
+    pub fn get_params(&self) -> Vec<f64> {
         let mut out = self.get_h_params();
         out.extend_from_slice(&self.mu);
         out.extend_from_slice(&self.log_sigma);
         out
     }
-    fn unpack_params(&mut self, params: &[f64]) {
+
+    /// Replace all parameters from the packed vector produced by [`Self::get_params`].
+    pub fn set_params(&mut self, params: &[f64]) {
         let n = self.n_modes;
         let h = n * n;
+        assert_eq!(params.len(), h + 2 * n);
         self.set_h_params(&params[..h]);
         self.mu.copy_from_slice(&params[h..h + n]);
         self.log_sigma.copy_from_slice(&params[h + n..h + 2 * n]);
@@ -163,23 +168,61 @@ impl ContinuousTimeContinuousStateProcess {
         &mut self,
         dataset: &[ContinuousTimeContinuousObservation],
         epochs: usize,
+        lr: f64,
+        verbose_every: usize,
+    ) -> (f64, TrainingHistory) {
+        self.fit_core(dataset, epochs, lr, verbose_every, None)
+    }
+
+    /// Fit parameters and return `(final_log_likelihood, trace)`.
+    ///
+    /// Epoch `0` in `trace.parameters` holds the parameters before any update.
+    /// Epoch `k + 1` holds the parameters after epoch `k` completes.
+    pub fn fit_with_trace(
+        &mut self,
+        dataset: &[ContinuousTimeContinuousObservation],
+        epochs: usize,
+        lr: f64,
+        verbose_every: usize,
+    ) -> (f64, FitTrace) {
+        let mut labels = hermitian_param_labels(self.n_modes);
+        for i in 0..self.n_modes {
+            labels.push(format!("mu_{i}"));
+        }
+        for i in 0..self.n_modes {
+            labels.push(format!("log_sigma_{i}"));
+        }
+        let mut parameters = ParameterHistory::new(labels);
+        let (ll, history) =
+            self.fit_core(dataset, epochs, lr, verbose_every, Some(&mut parameters));
+        (ll, FitTrace::new(history, parameters))
+    }
+
+    fn fit_core(
+        &mut self,
+        dataset: &[ContinuousTimeContinuousObservation],
+        epochs: usize,
         mut lr: f64,
         verbose_every: usize,
-    ) -> (f64, crate::training::TrainingHistory) {
+        mut parameters: Option<&mut ParameterHistory>,
+    ) -> (f64, TrainingHistory) {
         let eps = 1e-5;
-        let mut params = self.pack_params();
-        let mut history = crate::training::TrainingHistory::new();
+        let mut params = self.get_params();
+        let mut history = TrainingHistory::new();
         let mut last = self.log_likelihood(dataset);
         history.push(0, last);
+        if let Some(trace) = parameters.as_mut() {
+            trace.push(0, params.clone());
+        }
         for epoch in 0..epochs {
             let mut grad = vec![0.0; params.len()];
             for k in 0..params.len() {
                 let orig = params[k];
                 params[k] = orig + eps;
-                self.unpack_params(&params);
+                self.set_params(&params);
                 let lp = self.log_likelihood(dataset);
                 params[k] = orig - eps;
-                self.unpack_params(&params);
+                self.set_params(&params);
                 let lm = self.log_likelihood(dataset);
                 params[k] = orig;
                 grad[k] = (lp - lm) / (2.0 * eps);
@@ -192,9 +235,12 @@ impl ContinuousTimeContinuousStateProcess {
             for i in 0..n {
                 params[h + n + i] = params[h + n + i].clamp(-4.0, 2.0);
             }
-            self.unpack_params(&params);
+            self.set_params(&params);
             last = self.log_likelihood(dataset);
             history.push(epoch + 1, last);
+            if let Some(trace) = parameters.as_mut() {
+                trace.push(epoch + 1, params.clone());
+            }
             if verbose_every > 0 && (epoch % verbose_every == 0 || epoch + 1 == epochs) {
                 println!("Epoch {:>4} | mean log-likelihood: {:.6}", epoch, last);
             }

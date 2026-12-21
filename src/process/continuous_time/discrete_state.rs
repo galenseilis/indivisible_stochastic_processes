@@ -1,6 +1,7 @@
 use crate::complex::{CMatrix, Complex};
 use crate::io::{load_json, save_json, ModelIoError};
 use crate::rng::Rng;
+use crate::training::{hermitian_param_labels, FitTrace, ParameterHistory, TrainingHistory};
 use serde::{Deserialize, Serialize};
 
 /// Observation for a CONTINUOUS-TIME, DISCRETE-STATE indivisible process.
@@ -162,14 +163,45 @@ impl ContinuousTimeDiscreteStateProcess {
         &mut self,
         dataset: &[ContinuousTimeTransitionObservation],
         epochs: usize,
+        lr: f64,
+        verbose_every: usize,
+    ) -> (f64, TrainingHistory) {
+        self.fit_core(dataset, epochs, lr, verbose_every, None)
+    }
+
+    /// Fit parameters and return `(final_log_likelihood, trace)`.
+    ///
+    /// Epoch `0` in `trace.parameters` holds the parameters before any update.
+    /// Epoch `k + 1` holds the parameters after epoch `k` completes.
+    pub fn fit_with_trace(
+        &mut self,
+        dataset: &[ContinuousTimeTransitionObservation],
+        epochs: usize,
+        lr: f64,
+        verbose_every: usize,
+    ) -> (f64, FitTrace) {
+        let mut parameters = ParameterHistory::new(hermitian_param_labels(self.n_states));
+        let (ll, history) =
+            self.fit_core(dataset, epochs, lr, verbose_every, Some(&mut parameters));
+        (ll, FitTrace::new(history, parameters))
+    }
+
+    fn fit_core(
+        &mut self,
+        dataset: &[ContinuousTimeTransitionObservation],
+        epochs: usize,
         mut lr: f64,
         verbose_every: usize,
-    ) -> (f64, crate::training::TrainingHistory) {
+        mut parameters: Option<&mut ParameterHistory>,
+    ) -> (f64, TrainingHistory) {
         let eps = 1e-5;
         let mut params = self.get_params();
-        let mut history = crate::training::TrainingHistory::new();
+        let mut history = TrainingHistory::new();
         let mut last_ll = self.log_likelihood(dataset);
         history.push(0, last_ll);
+        if let Some(trace) = parameters.as_mut() {
+            trace.push(0, params.clone());
+        }
         for epoch in 0..epochs {
             let mut grad = vec![0.0; params.len()];
             for k in 0..params.len() {
@@ -189,6 +221,9 @@ impl ContinuousTimeDiscreteStateProcess {
             self.set_params(&params);
             last_ll = self.log_likelihood(dataset);
             history.push(epoch + 1, last_ll);
+            if let Some(trace) = parameters.as_mut() {
+                trace.push(epoch + 1, params.clone());
+            }
             if verbose_every > 0 && (epoch % verbose_every == 0 || epoch + 1 == epochs) {
                 println!("Epoch {:>4} | mean log-likelihood: {:.6}", epoch, last_ll);
             }

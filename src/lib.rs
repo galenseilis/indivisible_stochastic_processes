@@ -3,7 +3,7 @@
 //!
 //! Small Rust primitives for **indivisible (unistochastic) stochastic processes**
 //! (Barandes-style), with support for fitting, sampling, indivisibility scores,
-//! and JSON persistence via `serde`.
+//! labeled parameter traces, and JSON persistence via `serde`.
 //!
 //! ## Model
 //!
@@ -48,6 +48,12 @@
 //!
 //! All model types support JSON serialization via `save_json` / `load_json`.
 //!
+//! ## Fitting traces
+//!
+//! `fit_with_trace` returns a [`FitTrace`] containing the likelihood history and
+//! a labeled parameter history. Epoch `0` holds the parameters before any update.
+//!
+
 //! ## CLI
 //!
 //! The `indivisible` binary provides demo/fit commands for all four process variants and
@@ -69,4 +75,7 @@ pub use process::{
     DiscreteTimeDiscreteStateProcess, DiscreteTimeTransitionObservation,
 };
 pub use rng::Rng;
-pub use training::{TrainingHistory, TrainingRecord};
+pub use training::{
+    hermitian_param_labels, FitTrace, ParameterHistory, ParameterRecord, TrainingHistory,
+    TrainingRecord,
+};

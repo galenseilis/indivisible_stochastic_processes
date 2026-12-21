@@ -25,6 +25,7 @@ nav = [
   { "Guides" = [
     "guides/index.md",
     { "Fitting" = "guides/fitting.md" },
+    { "Parameter traces" = "guides/parameter-traces.md" },
     { "Sampling" = "guides/sampling.md" },
     { "Indivisibility scores" = "guides/indivisibility.md" },
     { "Save and load" = "guides/serialization.md" },

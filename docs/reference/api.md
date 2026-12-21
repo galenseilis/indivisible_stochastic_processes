@@ -18,7 +18,7 @@ use indivisible::{ContinuousTimeDiscreteStateProcess, Rng, TrainingHistory};
 | Processes | `DiscreteTimeDiscreteStateProcess`, `DiscreteTimeContinuousStateProcess`, `ContinuousTimeDiscreteStateProcess`, `ContinuousTimeContinuousStateProcess` |
 | Observations | `DiscreteTimeTransitionObservation`, `DiscreteTimeContinuousObservation`, `ContinuousTimeTransitionObservation`, `ContinuousTimeContinuousObservation` |
 | Language | `IndivisibleLanguageModel`, `Vocab` |
-| Utilities | `Rng`, `TrainingHistory`, `TrainingRecord`, `ModelIoError` |
+| Utilities | `Rng`, `TrainingHistory`, `TrainingRecord`, `ParameterHistory`, `ParameterRecord`, `FitTrace`, `hermitian_param_labels`, `ModelIoError` |
 
 ## Modules
 
@@ -33,7 +33,7 @@ use indivisible::{ContinuousTimeDiscreteStateProcess, Rng, TrainingHistory};
 | `indivisible::process::continuous_time::continuous_state` | CT–CS process and observation |
 | `indivisible::process` | Convenience re-exports of all four variants |
 | `indivisible::rng` | `Rng` |
-| `indivisible::training` | `TrainingRecord`, `TrainingHistory` |
+| `indivisible::training` | `TrainingRecord`, `TrainingHistory`, `ParameterRecord`, `ParameterHistory`, `FitTrace`, `hermitian_param_labels` |
 
 ## Observation types
 
@@ -75,8 +75,8 @@ The four process types share the same method names where their data permits.
 |---|:---:|:---:|:---:|:---:|
 | `new(...)` | `(n_states, dt_step)` | `(n_modes, dt_step)` | `(n_states)` | `(n_modes)` |
 | `random(...)` | `(n_states, dt_step, scale, rng)` | `(n_modes, dt_step, scale, rng)` | `(n_states, scale, rng)` | `(n_modes, scale, rng)` |
-| `get_params()` | ✓ | — | ✓ | — |
-| `set_params(&[f64])` | ✓ | — | ✓ | — |
+| `get_params()` | ✓ | ✓ | ✓ | ✓ |
+| `set_params(&[f64])` | ✓ | ✓ | ✓ | ✓ |
 
 ### Kernels and scoring
 
@@ -95,6 +95,7 @@ The four process types share the same method names where their data permits.
 |---|:---:|:---:|:---:|:---:|
 | `fit(&data, epochs, lr, verbose_every)` | ✓ | ✓ | ✓ | ✓ |
 | `fit_with_history(...)` | ✓ | ✓ | ✓ | ✓ |
+| `fit_with_trace(...)` | ✓ | ✓ | ✓ | ✓ |
 | `sample_trajectory(initial, events, rng)` | ✓ | ✓ | ✓ | ✓ |
 | `save_json(path)` | ✓ | ✓ | ✓ | ✓ |
 | `load_json(path)` | ✓ | ✓ | ✓ | ✓ |
@@ -135,16 +136,18 @@ pub struct IndivisibleLanguageModel {
 | Method | Signature summary |
 |---|---|
 | `new` | `(n_states, vocab_size, dt_step, &mut Rng) -> Self` |
+| `get_params()` / `set_params(&[f64])` | Full packed parameter vector |
 | `unistochastic_gamma` | `(&self, elapsed_dt: f64) -> Vec<Vec<f64>>` |
 | `sentence_log_likelihood` | `(&self, tokens: &[usize], vocab: &Vocab) -> f64` |
 | `corpus_log_likelihood` | `(&self, corpus: &[Vec<usize>], vocab: &Vocab) -> f64` |
 | `fit` | `(&mut self, corpus, vocab, epochs, lr, verbose_every) -> f64` |
 | `fit_with_history` | same arguments, returns `(f64, TrainingHistory)` |
+| `fit_with_trace` | same arguments, returns `(f64, FitTrace)` |
 | `sample_sequence` | `(&self, vocab: &Vocab, max_tokens: usize, rng: &mut Rng) -> String` |
 | `indivisibility_score` | `(&self) -> f64` |
 | `save_json` / `load_json` | JSON persistence |
 
-## Training history
+## Training history and traces
 
 ```rust
 pub struct TrainingRecord {
@@ -155,15 +158,32 @@ pub struct TrainingRecord {
 pub struct TrainingHistory {
     pub records: Vec<TrainingRecord>,
 }
+
+pub struct ParameterRecord {
+    pub epoch: usize,
+    pub params: Vec<f64>,
+}
+
+pub struct ParameterHistory {
+    pub labels: Vec<String>,
+    pub records: Vec<ParameterRecord>,
+}
+
+pub struct FitTrace {
+    pub history: TrainingHistory,
+    pub parameters: ParameterHistory,
+}
 ```
 
 Methods:
 
-- `TrainingHistory::new() -> Self`
-- `push(&mut self, epoch: usize, mean_log_likelihood: f64)`
-- `final_log_likelihood(&self) -> Option<f64>`
-- `save_json(&self, path) -> Result<(), ModelIoError>`
-- `load_json(path) -> Result<Self, ModelIoError>`
+- `TrainingHistory::new()`, `push(...)`, `final_log_likelihood()`
+- `ParameterHistory::new(labels)`, `push(...)`, `params_at(epoch)`, `final_params()`
+- `FitTrace::new(history, parameters)`, `final_log_likelihood()`, `final_params()`
+- `save_json(path)` / `load_json(path)` on all three history types
+- `hermitian_param_labels(n) -> Vec<String>`
+
+`fit_with_trace` records epoch `0` before any update and one record per completed epoch. The parameter vectors match `get_params()` ordering. See [Parameter traces](../guides/parameter-traces.md).
 
 ## Random number generator
 

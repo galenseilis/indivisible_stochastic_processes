@@ -79,6 +79,8 @@ cargo run -- ct-cs-fit data.csv --modes 3 --epochs 150
 cargo run -- lm-demo --states 4 --epochs 80
 ```
 
+Add `--history-out history.json --params-out params.json` to any fit or demo command to save the likelihood history and the labeled per-epoch parameter trace. The library equivalent is `fit_with_trace`.
+
 ## Examples
 
 Runnable library examples (fit + sample) for each variant:
