@@ -67,6 +67,18 @@ cargo run -- ct-cs-fit data.csv --modes 3 --epochs 150
 cargo run -- lm-demo --states 4 --epochs 80
 ```
 
+## Examples
+
+Runnable library examples (fit + sample) for each variant:
+
+```bash
+cargo run --example discrete_time_discrete_state
+cargo run --example discrete_time_continuous_state
+cargo run --example continuous_time_discrete_state
+cargo run --example continuous_time_continuous_state
+cargo run --example language_model
+```
+
 Aliases (backward compatible): `process-demo`/`discrete-demo` -> `ct-ds-demo`, `process-fit`/`discrete-fit` -> `ct-ds-fit`, `continuous-demo/fit` -> `ct-cs-*`.
 
 ## CSV formats
