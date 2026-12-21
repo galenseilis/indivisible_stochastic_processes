@@ -95,3 +95,24 @@ fn save_load_language_model() {
     let after = loaded.corpus_log_likelihood(&encoded, &vocab);
     assert!((before - after).abs() < 1e-10);
 }
+
+#[test]
+fn save_load_training_history() {
+    let mut model = ContinuousTimeDiscreteStateProcess::random(2, 0.5, &mut Rng::new(1));
+    let data = vec![ContinuousTimeTransitionObservation {
+        from_state: 0,
+        dt: 0.5,
+        to_state: 1,
+    }];
+    let (_ll, history) = model.fit_with_history(&data, 5, 0.05, 0);
+    assert!(history.records.len() >= 2); // initial + epochs
+    let path = temp_path("history");
+    history.save_json(&path).unwrap();
+    let loaded = indivisible::TrainingHistory::load_json(&path).unwrap();
+    fs::remove_file(&path).ok();
+    assert_eq!(history.records.len(), loaded.records.len());
+    for (a, b) in history.records.iter().zip(&loaded.records) {
+        assert_eq!(a.epoch, b.epoch);
+        assert!((a.mean_log_likelihood - b.mean_log_likelihood).abs() < 1e-12);
+    }
+}

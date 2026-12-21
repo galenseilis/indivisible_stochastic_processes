@@ -158,16 +158,19 @@ impl ContinuousTimeContinuousStateProcess {
             .sum::<f64>()
             / (dataset.len() as f64)
     }
-    pub fn fit(
+    /// Fit parameters and return `(final_log_likelihood, history)`.
+    pub fn fit_with_history(
         &mut self,
         dataset: &[ContinuousTimeContinuousObservation],
         epochs: usize,
         mut lr: f64,
         verbose_every: usize,
-    ) -> f64 {
+    ) -> (f64, crate::training::TrainingHistory) {
         let eps = 1e-5;
         let mut params = self.pack_params();
+        let mut history = crate::training::TrainingHistory::new();
         let mut last = self.log_likelihood(dataset);
+        history.push(0, last);
         for epoch in 0..epochs {
             let mut grad = vec![0.0; params.len()];
             for k in 0..params.len() {
@@ -191,6 +194,7 @@ impl ContinuousTimeContinuousStateProcess {
             }
             self.unpack_params(&params);
             last = self.log_likelihood(dataset);
+            history.push(epoch + 1, last);
             if verbose_every > 0 && (epoch % verbose_every == 0 || epoch + 1 == epochs) {
                 println!("Epoch {:>4} | mean log-likelihood: {:.6}", epoch, last);
             }
@@ -198,8 +202,20 @@ impl ContinuousTimeContinuousStateProcess {
                 lr *= 0.9;
             }
         }
-        last
+        (last, history)
     }
+
+    /// Fit parameters and return final mean log-likelihood.
+    pub fn fit(
+        &mut self,
+        dataset: &[ContinuousTimeContinuousObservation],
+        epochs: usize,
+        lr: f64,
+        verbose_every: usize,
+    ) -> f64 {
+        self.fit_with_history(dataset, epochs, lr, verbose_every).0
+    }
+
     pub fn sample_trajectory(
         &self,
         initial_x: f64,

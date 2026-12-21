@@ -57,6 +57,7 @@ pub mod io;
 pub mod language;
 pub mod process;
 pub mod rng;
+pub mod training;
 
 pub use io::ModelIoError;
 pub use language::{IndivisibleLanguageModel, Vocab};
@@ -67,3 +68,4 @@ pub use process::{
     DiscreteTimeDiscreteStateProcess, DiscreteTimeTransitionObservation,
 };
 pub use rng::Rng;
+pub use training::{TrainingHistory, TrainingRecord};

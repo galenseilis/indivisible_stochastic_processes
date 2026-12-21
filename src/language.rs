@@ -243,20 +243,22 @@ impl IndivisibleLanguageModel {
         }
     }
 
-    /// Fit parameters by finite-difference gradient ascent with momentum.
-    pub fn fit(
+    /// Fit parameters and return `(final_log_likelihood, history)`.
+    pub fn fit_with_history(
         &mut self,
         corpus: &[Vec<usize>],
         vocab: &Vocab,
         epochs: usize,
         lr: f64,
         verbose_every: usize,
-    ) -> f64 {
+    ) -> (f64, crate::training::TrainingHistory) {
         let eps = 1e-5;
         let mut params = self.pack_all_params();
         let mut velocity = vec![0.0; params.len()];
         let momentum = 0.85;
+        let mut history = crate::training::TrainingHistory::new();
         let mut last_ll = self.corpus_log_likelihood(corpus, vocab);
+        history.push(0, last_ll);
 
         for epoch in 0..epochs {
             let mut grad = vec![0.0; params.len()];
@@ -277,6 +279,7 @@ impl IndivisibleLanguageModel {
             }
             self.unpack_all_params(&params);
             last_ll = self.corpus_log_likelihood(corpus, vocab);
+            history.push(epoch + 1, last_ll);
 
             if verbose_every > 0 && (epoch % verbose_every == 0 || epoch + 1 == epochs) {
                 println!(
@@ -285,7 +288,20 @@ impl IndivisibleLanguageModel {
                 );
             }
         }
-        last_ll
+        (last_ll, history)
+    }
+
+    /// Fit parameters by finite-difference gradient ascent with momentum.
+    pub fn fit(
+        &mut self,
+        corpus: &[Vec<usize>],
+        vocab: &Vocab,
+        epochs: usize,
+        lr: f64,
+        verbose_every: usize,
+    ) -> f64 {
+        self.fit_with_history(corpus, vocab, epochs, lr, verbose_every)
+            .0
     }
 
     /// Sample a sequence. Division tokens reset the latent anchor.

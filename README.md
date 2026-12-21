@@ -106,6 +106,22 @@ fn main() {
 }
 ```
 
+## Saving training history
+
+`fit` returns the final mean log-likelihood. Use `fit_with_history` to also capture per-epoch history:
+
+```rust
+use indivisible::{ContinuousTimeDiscreteStateProcess, ContinuousTimeTransitionObservation, Rng};
+
+let mut model = ContinuousTimeDiscreteStateProcess::random(2, 0.5, &mut Rng::new(1));
+let data = vec![ContinuousTimeTransitionObservation { from_state: 0, dt: 0.5, to_state: 1 }];
+let (final_ll, history) = model.fit_with_history(&data, 10, 0.05, 0);
+history.save_json("history.json").unwrap();
+let _ = (final_ll, history);
+```
+
+The CLI can also save history: `indivisible ct-ds-demo --history-out history.json`.
+
 ## Saving and loading models
 
 All model types implement JSON save/load:

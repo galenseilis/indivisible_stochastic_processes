@@ -87,6 +87,7 @@ OPTIONS:
   --step <n>        Base integer step for discrete-time demos (default: 1)
   --trajectory <n>  Sampled division events (default: 10)
   --corpus <path>   Text corpus (lm-fit)
+  --history-out <p> Save training history as JSON (all fit/demo commands)
 
 EXAMPLES:
   indivisible dt-ds-demo --states 3 --epochs 100
@@ -186,8 +187,12 @@ fn cmd_dt_ds_demo(args: &[String]) -> Result<(), String> {
         "initial mean log-likelihood: {:.6}",
         model.log_likelihood(&data)
     );
-    let final_ll = model.fit(&data, epochs, lr, 20.max(epochs / 6));
+    let (final_ll, history) = model.fit_with_history(&data, epochs, lr, 20.max(epochs / 6));
     println!("final   mean log-likelihood: {final_ll:.6}");
+    if let Some(out) = get_flag(args, "--history-out") {
+        history.save_json(&out).map_err(|e| e.to_string())?;
+        println!("saved training history to {out}");
+    }
     println!(
         "fitted violation k1={},k2={}: {:.6}",
         base_step,
@@ -253,8 +258,12 @@ fn cmd_dt_ds_fit(args: &[String]) -> Result<(), String> {
         "initial mean log-likelihood: {:.6}",
         model.log_likelihood(&data)
     );
-    let final_ll = model.fit(&data, epochs, lr, 20.max(epochs / 6));
+    let (final_ll, history) = model.fit_with_history(&data, epochs, lr, 20.max(epochs / 6));
     println!("final   mean log-likelihood: {final_ll:.6}");
+    if let Some(out) = get_flag(args, "--history-out") {
+        history.save_json(&out).map_err(|e| e.to_string())?;
+        println!("saved training history to {out}");
+    }
     Ok(())
 }
 
@@ -301,8 +310,12 @@ fn cmd_ct_ds_demo(args: &[String]) -> Result<(), String> {
         "initial mean log-likelihood: {:.6}",
         model.log_likelihood(&data)
     );
-    let final_ll = model.fit(&data, epochs, lr, 20.max(epochs / 6));
+    let (final_ll, history) = model.fit_with_history(&data, epochs, lr, 20.max(epochs / 6));
     println!("final   mean log-likelihood: {final_ll:.6}");
+    if let Some(out) = get_flag(args, "--history-out") {
+        history.save_json(&out).map_err(|e| e.to_string())?;
+        println!("saved training history to {out}");
+    }
     println!(
         "fitted violation t1={:.2},t2={:.2}: {:.6}",
         dt,
@@ -364,8 +377,12 @@ fn cmd_ct_ds_fit(args: &[String]) -> Result<(), String> {
         "initial mean log-likelihood: {:.6}",
         model.log_likelihood(&data)
     );
-    let final_ll = model.fit(&data, epochs, lr, 20.max(epochs / 6));
+    let (final_ll, history) = model.fit_with_history(&data, epochs, lr, 20.max(epochs / 6));
     println!("final   mean log-likelihood: {final_ll:.6}");
+    if let Some(out) = get_flag(args, "--history-out") {
+        history.save_json(&out).map_err(|e| e.to_string())?;
+        println!("saved training history to {out}");
+    }
     Ok(())
 }
 
@@ -425,8 +442,12 @@ fn cmd_dt_cs_demo(args: &[String]) -> Result<(), String> {
         "initial mean log-likelihood: {:.6}",
         model.log_likelihood(&data)
     );
-    let final_ll = model.fit(&data, epochs, lr, 20.max(epochs / 6));
+    let (final_ll, history) = model.fit_with_history(&data, epochs, lr, 20.max(epochs / 6));
     println!("final   mean log-likelihood: {final_ll:.6}");
+    if let Some(out) = get_flag(args, "--history-out") {
+        history.save_json(&out).map_err(|e| e.to_string())?;
+        println!("saved training history to {out}");
+    }
     let mut times = Vec::new();
     let mut t = 0usize;
     for k in 0..traj {
@@ -483,8 +504,12 @@ fn cmd_dt_cs_fit(args: &[String]) -> Result<(), String> {
         "initial mean log-likelihood: {:.6}",
         model.log_likelihood(&data)
     );
-    let final_ll = model.fit(&data, epochs, lr, 20.max(epochs / 6));
+    let (final_ll, history) = model.fit_with_history(&data, epochs, lr, 20.max(epochs / 6));
     println!("final   mean log-likelihood: {final_ll:.6}");
+    if let Some(out) = get_flag(args, "--history-out") {
+        history.save_json(&out).map_err(|e| e.to_string())?;
+        println!("saved training history to {out}");
+    }
     Ok(())
 }
 
@@ -542,8 +567,12 @@ fn cmd_ct_cs_demo(args: &[String]) -> Result<(), String> {
         "initial mean log-likelihood: {:.6}",
         model.log_likelihood(&data)
     );
-    let final_ll = model.fit(&data, epochs, lr, 20.max(epochs / 6));
+    let (final_ll, history) = model.fit_with_history(&data, epochs, lr, 20.max(epochs / 6));
     println!("final   mean log-likelihood: {final_ll:.6}");
+    if let Some(out) = get_flag(args, "--history-out") {
+        history.save_json(&out).map_err(|e| e.to_string())?;
+        println!("saved training history to {out}");
+    }
     let mut times = Vec::new();
     let mut t = 0.0;
     for k in 0..traj {
@@ -599,8 +628,12 @@ fn cmd_ct_cs_fit(args: &[String]) -> Result<(), String> {
         "initial mean log-likelihood: {:.6}",
         model.log_likelihood(&data)
     );
-    let final_ll = model.fit(&data, epochs, lr, 20.max(epochs / 6));
+    let (final_ll, history) = model.fit_with_history(&data, epochs, lr, 20.max(epochs / 6));
     println!("final   mean log-likelihood: {final_ll:.6}");
+    if let Some(out) = get_flag(args, "--history-out") {
+        history.save_json(&out).map_err(|e| e.to_string())?;
+        println!("saved training history to {out}");
+    }
     Ok(())
 }
 
@@ -618,6 +651,7 @@ fn builtin_corpus() -> Vec<&'static str> {
     ]
 }
 fn cmd_lm_demo(args: &[String]) -> Result<(), String> {
+    let history_out = get_flag(args, "--history-out");
     run_lm(
         &builtin_corpus(),
         states_or_modes(args, 4),
@@ -627,6 +661,7 @@ fn cmd_lm_demo(args: &[String]) -> Result<(), String> {
         flag_f64(args, "--dt", 0.65),
         flag_usize(args, "--samples", 6),
         flag_usize(args, "--max-tokens", 24),
+        history_out,
     )
 }
 fn cmd_lm_fit(args: &[String]) -> Result<(), String> {
@@ -640,6 +675,7 @@ fn cmd_lm_fit(args: &[String]) -> Result<(), String> {
     if lines.is_empty() {
         return Err("empty corpus".into());
     }
+    let history_out = get_flag(args, "--history-out");
     run_lm(
         &lines,
         states_or_modes(args, 4),
@@ -649,6 +685,7 @@ fn cmd_lm_fit(args: &[String]) -> Result<(), String> {
         flag_f64(args, "--dt", 0.65),
         flag_usize(args, "--samples", 6),
         flag_usize(args, "--max-tokens", 24),
+        history_out,
     )
 }
 fn run_lm(
@@ -660,6 +697,7 @@ fn run_lm(
     dt: f64,
     n_samples: usize,
     max_tokens: usize,
+    history_out: Option<String>,
 ) -> Result<(), String> {
     let (vocab, encoded) = Vocab::build(corpus);
     if vocab.is_empty() {
@@ -681,8 +719,13 @@ fn run_lm(
         "initial token mean log-likelihood: {:.6}",
         model.corpus_log_likelihood(&encoded, &vocab)
     );
-    let final_ll = model.fit(&encoded, &vocab, epochs, lr, 10.max(epochs / 8));
+    let (final_ll, history) =
+        model.fit_with_history(&encoded, &vocab, epochs, lr, 10.max(epochs / 8));
     println!("final token mean log-likelihood: {final_ll:.6}");
+    if let Some(path) = history_out {
+        history.save_json(&path).map_err(|e| e.to_string())?;
+        println!("saved training history to {path}");
+    }
     println!(
         "indivisibility score (CK violation): {:.6}",
         model.indivisibility_score()

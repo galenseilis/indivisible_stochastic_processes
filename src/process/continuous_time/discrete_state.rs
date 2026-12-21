@@ -157,16 +157,19 @@ impl ContinuousTimeDiscreteStateProcess {
         ll / (dataset.len() as f64)
     }
 
-    pub fn fit(
+    /// Fit parameters and return `(final_log_likelihood, history)`.
+    pub fn fit_with_history(
         &mut self,
         dataset: &[ContinuousTimeTransitionObservation],
         epochs: usize,
         mut lr: f64,
         verbose_every: usize,
-    ) -> f64 {
+    ) -> (f64, crate::training::TrainingHistory) {
         let eps = 1e-5;
         let mut params = self.get_params();
+        let mut history = crate::training::TrainingHistory::new();
         let mut last_ll = self.log_likelihood(dataset);
+        history.push(0, last_ll);
         for epoch in 0..epochs {
             let mut grad = vec![0.0; params.len()];
             for k in 0..params.len() {
@@ -185,6 +188,7 @@ impl ContinuousTimeDiscreteStateProcess {
             }
             self.set_params(&params);
             last_ll = self.log_likelihood(dataset);
+            history.push(epoch + 1, last_ll);
             if verbose_every > 0 && (epoch % verbose_every == 0 || epoch + 1 == epochs) {
                 println!("Epoch {:>4} | mean log-likelihood: {:.6}", epoch, last_ll);
             }
@@ -192,7 +196,18 @@ impl ContinuousTimeDiscreteStateProcess {
                 lr *= 0.9;
             }
         }
-        last_ll
+        (last_ll, history)
+    }
+
+    /// Fit parameters and return final mean log-likelihood.
+    pub fn fit(
+        &mut self,
+        dataset: &[ContinuousTimeTransitionObservation],
+        epochs: usize,
+        lr: f64,
+        verbose_every: usize,
+    ) -> f64 {
+        self.fit_with_history(dataset, epochs, lr, verbose_every).0
     }
     /// Save this model as pretty JSON.
     pub fn save_json(&self, path: impl AsRef<std::path::Path>) -> Result<(), ModelIoError> {
