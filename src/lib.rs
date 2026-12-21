@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 //! # Indivisible Stochastic Processes
 //!
 //! Small, dependency-free primitives for **indivisible (unistochastic) stochastic

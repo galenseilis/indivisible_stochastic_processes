@@ -24,9 +24,11 @@ impl Complex {
     pub fn norm_sqr(self) -> f64 {
         self.re * self.re + self.im * self.im
     }
+    #[allow(clippy::should_implement_trait)]
     pub fn add(self, other: Self) -> Self {
         Self::new(self.re + other.re, self.im + other.im)
     }
+    #[allow(clippy::should_implement_trait)]
     pub fn mul(self, other: Self) -> Self {
         Self::new(
             self.re * other.re - self.im * other.im,

@@ -1,3 +1,4 @@
+#![allow(clippy::needless_range_loop)]
 use indivisible::{
     ContinuousTimeContinuousObservation, ContinuousTimeContinuousStateProcess,
     ContinuousTimeDiscreteStateProcess, ContinuousTimeTransitionObservation,
@@ -24,7 +25,9 @@ fn dt_discrete_state_kernel_and_fit() {
     let mut true_model = DiscreteTimeDiscreteStateProcess::random(3, 0.4, 1.0, &mut rng);
     // make it structured
     let mut p = true_model.get_params();
-    for (i, v) in p.iter_mut().enumerate() { *v += (i as f64 * 0.2).sin() * 0.3; }
+    for (i, v) in p.iter_mut().enumerate() {
+        *v += (i as f64 * 0.2).sin() * 0.3;
+    }
     true_model.set_params(&p);
 
     let g = true_model.transition_matrix_steps(2);
@@ -41,13 +44,20 @@ fn dt_discrete_state_kernel_and_fit() {
         let gamma = true_model.transition_matrix_steps(steps);
         let col: Vec<f64> = (0..3).map(|i| gamma[i][from]).collect();
         let to = s.sample_categorical(&col);
-        data.push(DiscreteTimeTransitionObservation { from_state: from, steps, to_state: to });
+        data.push(DiscreteTimeTransitionObservation {
+            from_state: from,
+            steps,
+            to_state: to,
+        });
     }
     let mut model = DiscreteTimeDiscreteStateProcess::random(3, 0.4, 0.4, &mut Rng::new(3));
     let before = model.log_likelihood(&data);
     let after = model.fit(&data, 20, 0.08, 0);
     assert!(after.is_finite());
-    assert!(after >= before - 0.2, "fit should not degrade badly: {before} -> {after}");
+    assert!(
+        after >= before - 0.2,
+        "fit should not degrade badly: {before} -> {after}"
+    );
 
     let path = model.sample_trajectory(0, &[1, 2, 4, 5], &mut Rng::new(4));
     assert_eq!(path.len(), 5);
@@ -60,7 +70,9 @@ fn ct_discrete_state_kernel_and_fit() {
     let mut rng = Rng::new(10);
     let mut true_model = ContinuousTimeDiscreteStateProcess::random(3, 1.0, &mut rng);
     let mut p = true_model.get_params();
-    for (i, v) in p.iter_mut().enumerate() { *v += (i as f64 * 0.17).cos() * 0.4; }
+    for (i, v) in p.iter_mut().enumerate() {
+        *v += (i as f64 * 0.17).cos() * 0.4;
+    }
     true_model.set_params(&p);
 
     let g = true_model.transition_matrix(0.7);
@@ -75,7 +87,11 @@ fn ct_discrete_state_kernel_and_fit() {
         let gamma = true_model.transition_matrix(dt);
         let col: Vec<f64> = (0..3).map(|i| gamma[i][from]).collect();
         let to = s.sample_categorical(&col);
-        data.push(ContinuousTimeTransitionObservation { from_state: from, dt, to_state: to });
+        data.push(ContinuousTimeTransitionObservation {
+            from_state: from,
+            dt,
+            to_state: to,
+        });
     }
     let mut model = ContinuousTimeDiscreteStateProcess::random(3, 0.4, &mut Rng::new(12));
     let before = model.log_likelihood(&data);
@@ -101,17 +117,29 @@ fn dt_continuous_state_density_and_fit() {
         let steps = [1usize, 2, 4][(rng.next_u64() as usize) % 3];
         // sample to_x
         let j = {
-            let mut best=0; let mut bd=f64::INFINITY;
-            for i in 0..3 { let d=(from_x-true_model.mu[i]).abs(); if d<bd { bd=d; best=i; } }
+            let mut best = 0;
+            let mut bd = f64::INFINITY;
+            for i in 0..3 {
+                let d = (from_x - true_model.mu[i]).abs();
+                if d < bd {
+                    bd = d;
+                    best = i;
+                }
+            }
             best
         };
         let gamma = true_model.transition_matrix_steps(steps);
         let col: Vec<f64> = (0..3).map(|i| gamma[i][j]).collect();
         let mode = rng.sample_categorical(&col);
         let sigma = true_model.log_sigma[mode].exp();
-        let u1=rng.next_f64().max(1e-12); let u2=rng.next_f64().max(1e-12);
-        let z=(-2.0*u1.ln()).sqrt()*(2.0*std::f64::consts::PI*u2).cos();
-        data.push(DiscreteTimeContinuousObservation { from_x, steps, to_x: true_model.mu[mode] + sigma*z });
+        let u1 = rng.next_f64().max(1e-12);
+        let u2 = rng.next_f64().max(1e-12);
+        let z = (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+        data.push(DiscreteTimeContinuousObservation {
+            from_x,
+            steps,
+            to_x: true_model.mu[mode] + sigma * z,
+        });
     }
 
     let mut model = DiscreteTimeContinuousStateProcess::random(3, 0.5, 0.5, &mut Rng::new(22));
@@ -138,14 +166,30 @@ fn ct_continuous_state_density_and_fit() {
     for _ in 0..120 {
         let from_x = (rng.next_f64() - 0.5) * 2.0;
         let dt = [0.2, 0.5, 1.0][(rng.next_u64() as usize) % 3];
-        let j = { let mut best=0; let mut bd=f64::INFINITY; for i in 0..3 { let d=(from_x-true_model.mu[i]).abs(); if d<bd { bd=d; best=i; } } best };
+        let j = {
+            let mut best = 0;
+            let mut bd = f64::INFINITY;
+            for i in 0..3 {
+                let d = (from_x - true_model.mu[i]).abs();
+                if d < bd {
+                    bd = d;
+                    best = i;
+                }
+            }
+            best
+        };
         let gamma = true_model.transition_matrix(dt);
         let col: Vec<f64> = (0..3).map(|i| gamma[i][j]).collect();
         let mode = rng.sample_categorical(&col);
         let sigma = true_model.log_sigma[mode].exp();
-        let u1=rng.next_f64().max(1e-12); let u2=rng.next_f64().max(1e-12);
-        let z=(-2.0*u1.ln()).sqrt()*(2.0*std::f64::consts::PI*u2).cos();
-        data.push(ContinuousTimeContinuousObservation { from_x, dt, to_x: true_model.mu[mode] + sigma*z });
+        let u1 = rng.next_f64().max(1e-12);
+        let u2 = rng.next_f64().max(1e-12);
+        let z = (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+        data.push(ContinuousTimeContinuousObservation {
+            from_x,
+            dt,
+            to_x: true_model.mu[mode] + sigma * z,
+        });
     }
 
     let mut model = ContinuousTimeContinuousStateProcess::random(3, 0.5, &mut Rng::new(32));

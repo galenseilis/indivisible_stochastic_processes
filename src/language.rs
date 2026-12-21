@@ -90,7 +90,9 @@ impl IndivisibleLanguageModel {
             n_states,
             vocab_size,
             dt_step,
-            init_logits: (0..n_states).map(|_| (rng.next_f64() - 0.5) * 0.5).collect(),
+            init_logits: (0..n_states)
+                .map(|_| (rng.next_f64() - 0.5) * 0.5)
+                .collect(),
             h_real: vec![0.0; n_states * n_states],
             h_imag: vec![0.0; n_states * n_states],
             emit_logits: (0..(n_states * vocab_size))
@@ -145,7 +147,8 @@ impl IndivisibleLanguageModel {
     fn unpack_all_params(&mut self, params: &[f64]) {
         let n = self.n_states;
         let mut offset = 0;
-        self.init_logits.copy_from_slice(&params[offset..offset + n]);
+        self.init_logits
+            .copy_from_slice(&params[offset..offset + n]);
         offset += n;
         self.set_h_params(&params[offset..offset + n * n]);
         offset += n * n;
@@ -274,7 +277,10 @@ impl IndivisibleLanguageModel {
             last_ll = self.corpus_log_likelihood(corpus, vocab);
 
             if verbose_every > 0 && (epoch % verbose_every == 0 || epoch + 1 == epochs) {
-                println!("Epoch {:>4} | token mean log-likelihood: {:.6}", epoch, last_ll);
+                println!(
+                    "Epoch {:>4} | token mean log-likelihood: {:.6}",
+                    epoch, last_ll
+                );
             }
         }
         last_ll
